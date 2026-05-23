@@ -1,0 +1,15 @@
+# LendSwift Loan Application
+
+A production-grade, 8+ step multi-step loan application form featuring secure client-side encryption, auto-save persistence, image compression, and full WCAG 2.1 AA accessibility compliance.
+
+## Features
+- **AES-256-GCM Encryption**: Auto-saves form progress to LocalStorage securely using Web Crypto API.
+- **Accessibility**: Meets WCAG 2.1 AA (aria tags, focus indicators, keyboard-only tab flows, focus step managers).
+- **Security Blocker**: Canvas blur overlay on focus loss.
+- **Image Compression**: Direct client-side canvas resizing under 2MB.
+
+## Setup Instructions
+```bash
+npm install
+npm run dev
+```
