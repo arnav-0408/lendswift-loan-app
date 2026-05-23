@@ -1002,4 +1002,103 @@ function Step8({ data, onChange, goToStep }) {
           ))}
         </div>
         {emiRatio > 50 && <div style={{ marginTop: 12, background: "rgba(231,76,60,0.3)", borderRadius: 8, padding: "8px 12px", fontSize: 12 }}>
-          <i className="ti ti-alert-triangle" aria-hidden="true" /> EMI ({emiRatio.toFixed(0)}% of income) exceeds 50% threshold. Additional documentation may be required.
+          <i className="ti ti-alert-triangle" aria-hidden="true" /> EMI ({emiRatio.toFixed(0)}% of income) exceeds 50% threshold. Additional documentation may be required.
+        </div>}
+      </div>
+      <ReviewSection title="Loan Details" step={0} goToStep={goToStep}>
+        <ReviewRow label="Loan Type" value={data.loanType} />
+        <ReviewRow label="Amount" value={formatINR(principal)} />
+        <ReviewRow label="Tenure" value={`${tenure} months`} />
+        <ReviewRow label="Purpose" value={data.loanPurpose} />
+      </ReviewSection>
+      <ReviewSection title="Personal Information" step={1} goToStep={goToStep}>
+        <ReviewRow label="Name" value={data.fullName} />
+        <ReviewRow label="Date of Birth" value={data.dob} />
+        <ReviewRow label="Email" value={data.email} />
+        <ReviewRow label="Mobile" value={data.mobile} />
+      </ReviewSection>
+      <ReviewSection title="KYC & Identity" step={2} goToStep={goToStep}>
+        <ReviewRow label="PAN" value={maskValue(data.pan)} />
+        <ReviewRow label="Aadhaar" value={maskValue(data.aadhaar)} />
+        <ReviewRow label="PAN Verified" value={data.panVerified ? "✓ Yes" : "No"} />
+        <ReviewRow label="Aadhaar Verified" value={data.aadhaarVerified ? "✓ Yes" : "No"} />
+      </ReviewSection>
+      <ReviewSection title="Employment" step={4} goToStep={goToStep}>
+        <ReviewRow label="Type" value={data.employmentType} />
+        <ReviewRow label={data.employmentType === "Salaried" ? "Company" : "Business"} value={data.companyName || data.businessName} />
+        <ReviewRow label="Monthly Income" value={formatINR(data.monthlySalary || data.monthlyIncome)} />
+      </ReviewSection>
+      <ReviewSection title="Documents" step={6} goToStep={goToStep}>
+        {allDocs.map(d => {
+          const files = data.uploads?.[d.id] || [];
+          return <ReviewRow key={d.id} label={d.label} value={files.length > 0 ? `✓ Uploaded (${files.length} file${files.length > 1 ? "s" : ""})` : "⚠ Pending"} />;
+        })}
+      </ReviewSection>
+      {data.eSignature && (
+        <div style={{ background: "var(--color-background-secondary)", borderRadius: 10, padding: 16, marginBottom: 20 }}>
+          <h3 style={{ fontSize: 14, fontWeight: 500, marginBottom: 8 }}>E-Signature</h3>
+          <img src={data.eSignature} style={{ border: "1px solid var(--color-border-secondary)", borderRadius: 8, maxWidth: 300, background: "#fff" }} alt="Your signature" />
+        </div>
+      )}
+      <div style={{ background: "var(--color-background-secondary)", borderRadius: 10, padding: 16, marginBottom: 20 }}>
+        <h3 style={{ fontSize: 14, fontWeight: 500, marginBottom: 16 }}>Required Consents</h3>
+        {[["consent1", "I confirm all information provided in this application is accurate and complete to the best of my knowledge."],
+          ["consent2", "I authorise LendSwift to check my credit score via CIBIL/Equifax/Experian for processing this loan application."],
+          ["consent3", "I agree to the Terms and Conditions and Key Fact Statement as provided by LendSwift NBFC."],
+          ["consent4", "I consent to receive communications (SMS, email, calls) regarding this loan application and related products."]
+        ].map(([key, label]) => (
+          <div key={key} style={{ marginBottom: 12 }}>
+            <Checkbox id={key} checked={data[key]} onChange={v => onChange(key, v)} label={label} />
+          </div>
+        ))}
+        {emiRatio > 50 && (
+          <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--color-border-tertiary)" }}>
+            <div style={{ marginBottom: 12 }}>
+              <Checkbox id="consent5" checked={data.consent5} onChange={v => onChange("consent5", v)} error={!data.consent5 ? "Acknowledgment is mandatory for high EMI ratio" : null}
+                label="I explicitly acknowledge and consent that my estimated EMI exceeds 50% of my monthly income. I confirm that I have sufficient alternate income or assets to service this debt without default." />
+            </div>
+          </div>
+        )}
+      </div>
+      <div style={{ background: "#E8F5E9", border: "1px solid #27AE60", borderRadius: 8, padding: 12, marginBottom: 16, fontSize: 12, color: "#1B5E20" }}>
+        <strong>Cooling-off Period:</strong> You have the right to exit this loan within 3 business days of disbursement without penalty, as per RBI guidelines. For grievances, contact: grievance@lendswift.in | RBI Ombudsman: rbisahayak.rbi.org.in
+      </div>
+      {!canSubmit && <p style={{ fontSize: 12, color: "#E74C3C", marginBottom: 12 }}>
+        {!allUploaded && `${allDocs.length - uploadedCount} document(s) still pending. `}
+        {(!data.consent1 || !data.consent2 || !data.consent3 || !data.consent4 || (emiRatio > 50 && !data.consent5)) && "Please accept all consent checkboxes. "}
+        {!data.eSignature && "E-signature required (Step 7). "}
+      </p>}
+    </div>
+  );
+}
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+export default function LoanApplicationForm() {
+  const [formData, setFormData] = useState({
+    loanType: "", loanAmount: "", loanTenure: "", loanPurpose: "", referralCode: "",
+    fullName: "", dob: "", gender: "", maritalStatus: "", fatherName: "", motherName: "", email: "", mobile: "", altMobile: "",
+    pan: "", aadhaar: "", panVerified: false, aadhaarVerified: false, aadhaarConsent: false, voterId: "", passport: "",
+    currentAddr1: "", currentAddr2: "", currentPIN: "", currentCity: "", currentState: "", currentPO: "", residenceType: "", monthlyRent: "", yearsAtAddr: "", sameAsPermanent: true,
+    permAddr1: "", permPIN: "", permCity: "", permState: "",
+    employmentType: "", companyName: "", designation: "", yearsExp: "", monthlySalary: "", businessName: "", businessType: "", yearsInBusiness: "", annualTurnover: "", monthlyIncome: "", gstNumber: "", businessAddr: "",
+    coAppName: "", coAppRelation: "", coAppIncome: "", coAppPAN: "", coAppPANVerified: false, coAppConsent: false, coAppSignature: null,
+    uploads: {}, eSignature: null,
+    consent1: false, consent2: false, consent3: false, consent4: false, consent5: false
+  });
+  const [currentStep, setCurrentStep] = useState(0);
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
+  const [showResume, setShowResume] = useState(false);
+  const [savedData, setSavedData] = useState(null);
+  const [saveIndicator, setSaveIndicator] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [appRef] = useState(generateUUID().slice(0, 8).toUpperCase());
+
+  // Use encryption-secured persistence and auto-save hooks
+  const { draft, resume, startFresh } = useFormPersistence();
+  
+  useAutoSave(formData, currentStep, () => {
+    setSaveIndicator(true);
+    setTimeout(() => setSaveIndicator(false), 2000);
+  });
+
