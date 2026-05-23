@@ -1101,4 +1101,66 @@ export default function LoanApplicationForm() {
     setSaveIndicator(true);
     setTimeout(() => setSaveIndicator(false), 2000);
   });
-
+
+  // Check and offer draft restore on mount
+  useEffect(() => {
+    if (draft) {
+      setSavedData(draft);
+      setShowResume(true);
+  }, [draft]);
+
+  // Clean memory on unmount
+  useEffect(() => {
+    return () => {
+      setFormData({
+        loanType: "", loanAmount: "", loanTenure: "", loanPurpose: "", referralCode: "",
+        fullName: "", dob: "", gender: "", maritalStatus: "", fatherName: "", motherName: "", email: "", mobile: "", altMobile: "",
+        pan: "", aadhaar: "", panVerified: false, aadhaarVerified: false, aadhaarConsent: false, voterId: "", passport: "",
+        currentAddr1: "", currentAddr2: "", currentPIN: "", currentCity: "", currentState: "", currentPO: "", residenceType: "", monthlyRent: "", yearsAtAddr: "", sameAsPermanent: true,
+        permAddr1: "", permPIN: "", permCity: "", permState: "",
+        employmentType: "", companyName: "", designation: "", yearsExp: "", monthlySalary: "", businessName: "", businessType: "", yearsInBusiness: "", annualTurnover: "", monthlyIncome: "", gstNumber: "", businessAddr: "",
+        coAppName: "", coAppRelation: "", coAppIncome: "", coAppPAN: "", coAppPANVerified: false, coAppConsent: false, coAppSignature: null,
+        uploads: {}, eSignature: null,
+        consent1: false, consent2: false, consent3: false, consent4: false, consent5: false
+      });
+    };
+  }, []);
+
+  // Keyboard accessibility transition: focus first element on step change
+  const stepContainerRef = useRef(null);
+  useEffect(() => {
+    if (stepContainerRef.current) {
+      const focusable = stepContainerRef.current.querySelector(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable) {
+        focusable.focus();
+      }
+    }
+  }, [currentStep]);
+
+  // Determine active steps
+  const showStep6 = needsStep6(formData);
+  const allStepLabels = ["Loan Details", "Personal Info", "KYC / Identity", "Address", "Employment", "Co-Applicant", "Documents", "Review"];
+  const activeSteps = showStep6 ? allStepLabels : allStepLabels.filter(s => s !== "Co-Applicant");
+
+  const getFieldError = useCallback((field, value, data) => {
+    const v = value;
+    switch (field) {
+      case "loanType": return !v ? "Please select a loan type" : null;
+      case "loanAmount": {
+        const n = parseFloat(v); const limits = data.loanType ? LOAN_LIMITS[data.loanType] : null;
+        if (!v) return "Loan amount is required";
+        if (limits && n < limits.min) return `Minimum ${limits.min.toLocaleString("en-IN")}`;
+        if (limits && n > limits.max) return `Maximum ${limits.max.toLocaleString("en-IN")}`;
+        return null;
+      }
+      case "loanTenure": {
+        if (!v) return "Please select tenure";
+        const tenureMonths = parseInt(v, 10);
+        if (data.dob) {
+          const age = calcAge(data.dob);
+          if (age + tenureMonths / 12 > 65) {
+            return `Tenure exceeds maximum age limit of 65 (Age: ${age}, Tenure: ${(tenureMonths/12).toFixed(1)} years)`;
+          }
+        }
