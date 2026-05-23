@@ -1229,4 +1229,90 @@ export default function LoanApplicationForm() {
       case "eSignature": return !v ? "E-signature is required" : null;
       default: return null;
     }
-  }, []);
+  }, []);
+
+  const validateField = useCallback((field, value) => {
+    const e = getFieldError(field, value, formData);
+    setErrors(prev => ({ ...prev, [field]: e }));
+  }, [formData, getFieldError]);
+
+  const handleChange = useCallback((field, value) => {
+    setFormData(prev => {
+      const next = { ...prev, [field]: value };
+      
+      if (field === "employmentType") {
+        if (value === "Salaried") {
+          next.businessName = "";
+          next.businessType = "";
+          next.yearsInBusiness = "";
+          next.annualTurnover = "";
+          next.monthlyIncome = "";
+          next.gstNumber = "";
+          next.businessAddr = "";
+        } else if (value === "Self-Employed" || value === "Business Owner") {
+          next.companyName = "";
+          next.designation = "";
+          next.yearsExp = "";
+          next.monthlySalary = "";
+          if (value === "Self-Employed") {
+            next.gstNumber = "";
+          }
+        }
+      }
+      
+      if (field === "loanType") {
+        next.coAppName = "";
+        next.coAppRelation = "";
+        next.coAppIncome = "";
+        next.coAppPAN = "";
+        next.coAppPANVerified = false;
+        next.coAppConsent = false;
+        next.coAppSignature = null;
+        
+        if (value !== "Home" && next.uploads?.property_docs) {
+          const newUploads = { ...next.uploads };
+          delete newUploads.property_docs;
+          next.uploads = newUploads;
+        }
+        if (value !== "Business" && (next.uploads?.business_reg || next.uploads?.gst_returns)) {
+          const newUploads = { ...next.uploads };
+          delete newUploads.business_reg;
+          delete newUploads.gst_returns;
+          next.uploads = newUploads;
+        }
+        if (value === "Personal") {
+          next.gstNumber = "";
+        }
+      }
+      
+      if (field === "loanAmount") {
+        const tempForm = { ...next, loanAmount: value };
+        if (!needsStep6(tempForm)) {
+          next.coAppName = "";
+          next.coAppRelation = "";
+          next.coAppIncome = "";
+          next.coAppPAN = "";
+          next.coAppPANVerified = false;
+          next.coAppConsent = false;
+          next.coAppSignature = null;
+        }
+      }
+      
+      return next;
+    });
+    if (touched[field]) validateField(field, value);
+  }, [touched, validateField]);
+
+  const handleBlur = (field) => {
+    setTouched(prev => ({ ...prev, [field]: true }));
+    validateField(field, formData[field]);
+  };
+
+  const validateStep = (stepIdx) => {
+    const stepFields = [
+      ["loanType","loanAmount","loanTenure","loanPurpose"],
+      ["fullName","dob","gender","maritalStatus","fatherName","motherName","email","mobile","altMobile"],
+      ["pan","aadhaar","aadhaarConsent"],
+      ["currentAddr1","currentPIN","currentCity","currentState","residenceType","yearsAtAddr"],
+      ["employmentType","companyName","designation","monthlySalary","yearsExp","businessName","businessType","yearsInBusiness","annualTurnover","monthlyIncome","gstNumber","businessAddr"],
+      ["coAppName","coAppRelation","coAppIncome","coAppPAN","coAppConsent","coAppSignature"],
