@@ -856,4 +856,26 @@ function Step5({ data, errors, onChange, onBlur }) {
             <Input id="businessName" value={data.businessName} onChange={v => onChange("businessName", v)} onBlur={() => onBlur("businessName")} error={errors.businessName} placeholder="Your business name" />
           </Field>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 16px" }}>
-            <Field id="businessType" label="Business Type" error={errors.businessType} required>
+            <Field id="businessType" label="Business Type" error={errors.businessType} required>
+              <Select id="businessType" value={data.businessType} onChange={v => onChange("businessType", v)} error={errors.businessType}
+                options={["Proprietorship","Partnership","Private Limited","Public Limited","LLP","Freelancer","Professional"]} placeholder="Select type" />
+            </Field>
+            <Field id="yearsInBusiness" label="Years in Business" error={errors.yearsInBusiness} required hint="Minimum 2 years">
+              <Input id="yearsInBusiness" type="number" value={data.yearsInBusiness} onChange={v => onChange("yearsInBusiness", v)} onBlur={() => onBlur("yearsInBusiness")} error={errors.yearsInBusiness} placeholder="2" />
+            </Field>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 16px" }}>
+            <Field id="annualTurnover" label="Annual Turnover" error={errors.annualTurnover} required hint="Min ₹3,0,000">
+              <CurrencyInput id="annualTurnover" value={data.annualTurnover} onChange={v => onChange("annualTurnover", v)} onBlur={() => onBlur("annualTurnover")} error={errors.annualTurnover} placeholder="300000" />
+            </Field>
+            <Field id="monthlyIncome" label="Monthly Income" error={errors.monthlyIncome} required>
+              <CurrencyInput id="monthlyIncome" value={data.monthlyIncome} onChange={v => onChange("monthlyIncome", v)} onBlur={() => onBlur("monthlyIncome")} error={errors.monthlyIncome} placeholder="25000" />
+            </Field>
+          </div>
+          {et === "Business Owner" && (
+            <Field id="gstNumber" label="GST Number" error={errors.gstNumber} required hint="15-character GST registration number">
+              <Input id="gstNumber" value={data.gstNumber} onChange={v => onChange("gstNumber", v.toUpperCase())} onBlur={() => onBlur("gstNumber")} error={errors.gstNumber} placeholder="22AAAAA0000A1Z5" maxLength={15} />
+            </Field>
+          )}
+          <Field id="businessAddr" label="Business Address" error={errors.businessAddr} required>
+            <Input id="businessAddr" value={data.businessAddr} onChange={v => onChange("businessAddr", v)} onBlur={() => onBlur("businessAddr")} error={errors.businessAddr} placeholder="Complete business address" />
