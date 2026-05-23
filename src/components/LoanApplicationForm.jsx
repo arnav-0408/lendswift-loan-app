@@ -1105,8 +1105,12 @@ export default function LoanApplicationForm() {
   // Check and offer draft restore on mount
   useEffect(() => {
     if (draft) {
-      setSavedData(draft);
-      setShowResume(true);
+      const timer = setTimeout(() => {
+        setSavedData(draft);
+        setShowResume(true);
+      }, 0);
+      return () => clearTimeout(timer);
+    }
   }, [draft]);
 
   // Clean memory on unmount
