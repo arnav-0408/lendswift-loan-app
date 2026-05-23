@@ -1163,4 +1163,70 @@ export default function LoanApplicationForm() {
           if (age + tenureMonths / 12 > 65) {
             return `Tenure exceeds maximum age limit of 65 (Age: ${age}, Tenure: ${(tenureMonths/12).toFixed(1)} years)`;
           }
-        }
+        }
+        return null;
+      }
+      case "loanPurpose": return !v ? "Please select purpose" : null;
+      case "fullName": return !v ? "Full name is required" : v.length < 2 ? "Name too short" : v.length > 100 ? "Name too long" : /[^a-zA-Z\s.]/.test(v) ? "Only letters, spaces, and periods allowed" : null;
+      case "dob": { if (!v) return "Date of birth is required"; const age = calcAge(v); if (age < 21) return "Must be at least 21 years old"; if (age > 65) return "Must be under 65 years"; return null; }
+      case "gender": return !v ? "Please select gender" : null;
+      case "maritalStatus": return !v ? "Please select marital status" : null;
+      case "fatherName": case "motherName": return !v ? "This field is required" : /[^a-zA-Z\s.]/.test(v) ? "Only letters allowed" : null;
+      case "email": return !v ? "Email is required" : !/^[^s@]+@[^s@]+.[^s@]+$/.test(v) ? "Enter a valid email" : null;
+      case "mobile": return !v ? "Mobile is required" : !/^[6-9]\d{9}$/.test(v) ? "10-digit number starting with 6-9" : null;
+      case "altMobile": {
+        if (!v) return null;
+        if (!/^[6-9]\d{9}$/.test(v)) return "10-digit mobile starting with 6-9";
+        if (v === data.mobile) return "Alternate mobile must differ from primary mobile";
+        return null;
+      }
+      case "pan": {
+        if (!v) return "PAN is required";
+        if (validatePAN(v, data.loanType)) return validatePAN(v, data.loanType);
+        if (!data.panVerified) return "Please click 'Verify' and ensure PAN is verified";
+        return null;
+      }
+      case "aadhaar": {
+        if (!v) return "Aadhaar is required";
+        if (validateAadhaar(v)) return validateAadhaar(v);
+        if (!data.aadhaarVerified) return "Please click 'Verify' and ensure Aadhaar is verified";
+        return null;
+      }
+      case "currentAddr1": return !v ? "Address is required" : v.length < 5 ? "Too short" : null;
+      case "currentPIN": return !v ? "PIN code is required" : !/^\d{6}$/.test(v) ? "6-digit PIN code required" : null;
+      case "currentCity": return !v ? "City is required" : null;
+      case "currentState": return !v ? "State is required" : null;
+      case "residenceType": return !v ? "Residence type is required" : null;
+      case "yearsAtAddr": return v === "" || v === undefined ? "Required" : isNaN(v) ? "Enter a number" : null;
+      case "permAddr1": return !data.sameAsPermanent && !v ? "Permanent address is required" : null;
+      case "permPIN": return !data.sameAsPermanent && (!v ? "PIN code is required" : !/^\d{6}$/.test(v) ? "6-digit PIN code required" : null);
+      case "permCity": return !data.sameAsPermanent && !v ? "City is required" : null;
+      case "permState": return !data.sameAsPermanent && !v ? "State is required" : null;
+      case "employmentType": return !v ? "Please select employment type" : data.loanType === "Business" && v === "Salaried" ? "Business loans require Self-Employed or Business Owner" : null;
+      case "companyName": return data.employmentType === "Salaried" && !v ? "Company name is required" : null;
+      case "designation": return data.employmentType === "Salaried" && !v ? "Designation is required" : null;
+      case "monthlySalary": { if (data.employmentType !== "Salaried") return null; const n = parseFloat(v); return !v ? "Salary is required" : n < 15000 ? "Minimum ₹15,000 required" : null; }
+      case "yearsExp": return data.employmentType === "Salaried" && !v ? "Years of experience required" : null;
+      case "businessName": return ["Self-Employed","Business Owner"].includes(data.employmentType) && !v ? "Business name is required" : null;
+      case "businessType": return ["Self-Employed","Business Owner"].includes(data.employmentType) && !v ? "Business type is required" : null;
+      case "yearsInBusiness": { if (!["Self-Employed","Business Owner"].includes(data.employmentType)) return null; return !v ? "Required" : parseFloat(v) < 2 ? "Minimum 2 years in business" : null; }
+      case "annualTurnover": { if (!["Self-Employed","Business Owner"].includes(data.employmentType)) return null; return !v ? "Required" : parseFloat(v) < 300000 ? "Minimum ₹3,00,000 turnover" : null; }
+      case "monthlyIncome": return ["Self-Employed","Business Owner"].includes(data.employmentType) && !v ? "Monthly income is required" : null;
+      case "gstNumber": { if (data.employmentType !== "Business Owner") return null; return !v ? "GST number is required" : v.length !== 15 ? "GST must be 15 characters" : null; }
+      case "businessAddr": return ["Self-Employed","Business Owner"].includes(data.employmentType) && !v ? "Business address is required" : null;
+      case "aadhaarConsent": return !v ? "Aadhaar consent is required" : null;
+      case "coAppName": return !v ? "Co-applicant name is required" : null;
+      case "coAppRelation": return !v ? "Relationship is required" : null;
+      case "coAppIncome": return !v ? "Co-applicant income is required" : null;
+      case "coAppPAN": {
+        if (!v) return "Co-applicant PAN is required";
+        if (validatePAN(v, data.loanType)) return validatePAN(v, data.loanType);
+        if (!data.coAppPANVerified) return "Please click 'Verify' and ensure PAN is verified";
+        return null;
+      }
+      case "coAppConsent": return !v ? "Co-applicant consent is required" : null;
+      case "coAppSignature": return !v ? "Co-applicant signature is required" : null;
+      case "eSignature": return !v ? "E-signature is required" : null;
+      default: return null;
+    }
+  }, []);
