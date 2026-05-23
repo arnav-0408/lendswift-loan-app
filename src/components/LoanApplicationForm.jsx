@@ -1428,4 +1428,76 @@ export default function LoanApplicationForm() {
       </div>
 
       {/* Resume Modal */}
-      {showResume && (
+      {showResume && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ background: "var(--color-background-primary)", borderRadius: 16, padding: 28, maxWidth: 380, width: "90%", animation: "fadeIn 0.2s ease" }}>
+            <div style={{ width: 48, height: 48, background: "#E8F0F8", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
+              <i className="ti ti-device-floppy" style={{ fontSize: 24, color: "#1F4E79" }} aria-hidden="true" />
+            </div>
+            <h3 style={{ margin: "0 0 8px", fontSize: 17, fontWeight: 500 }}>Resume application?</h3>
+            <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 20 }}>
+              You have a saved draft for a {savedData?.loanType || ""} loan application from {savedData?.timestamp ? new Date(savedData.timestamp).toLocaleDateString("en-IN") : "earlier"}. Would you like to continue?
+            </p>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button onClick={handleResume} style={{ flex: 1, padding: "10px 16px", background: "#1F4E79", color: "#fff", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 14, fontWeight: 500 }}>
+                Resume
+              </button>
+              <button onClick={handleStartFresh} style={{ flex: 1, padding: "10px 16px", background: "transparent", border: "1px solid var(--color-border-secondary)", borderRadius: 8, cursor: "pointer", fontSize: 14, color: "var(--color-text-secondary)" }}>
+                Start fresh
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Success Modal */}
+      {submitted && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ background: "var(--color-background-primary)", borderRadius: 16, padding: 32, maxWidth: 420, width: "90%", textAlign: "center", animation: "fadeIn 0.3s ease" }}>
+            <div style={{ width: 64, height: 64, background: "#E8F5E9", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 20px" }}>
+              <i className="ti ti-circle-check-filled" style={{ fontSize: 36, color: "#27AE60" }} aria-hidden="true" />
+            </div>
+            <h2 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 500, color: "#27AE60" }}>Application Submitted!</h2>
+            <p style={{ fontSize: 14, color: "var(--color-text-secondary)", marginBottom: 20 }}>Your loan application has been received. Our team will review and contact you within 24–48 hours.</p>
+            <div style={{ background: "var(--color-background-secondary)", borderRadius: 10, padding: 16, marginBottom: 20 }}>
+              <p style={{ margin: 0, fontSize: 12, color: "var(--color-text-tertiary)" }}>Application Reference</p>
+              <p style={{ margin: 0, fontSize: 20, fontWeight: 600, color: "#1F4E79", letterSpacing: 2, fontFamily: "monospace" }}>LS{appRef}</p>
+            </div>
+            <p style={{ fontSize: 12, color: "var(--color-text-tertiary)" }}>Save this reference for tracking your application status.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Main Form */}
+      <div style={{ maxWidth: 760, margin: "0 auto", padding: "24px 16px" }}>
+        <ProgressBar steps={activeSteps} currentStep={currentStep} />
+        <div style={{ background: "var(--color-background-primary)", borderRadius: 16, border: "1px solid var(--color-border-tertiary)", overflow: "hidden", animation: "fadeIn 0.2s ease" }}>
+          <div ref={stepContainerRef} style={{ padding: "28px 28px 0" }}>
+            {renderStep()}
+          </div>
+          <div style={{ padding: "20px 28px 28px", borderTop: "1px solid var(--color-border-tertiary)", marginTop: 24, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+            <button onClick={prevStep} disabled={currentStep === 0}
+              style={{ padding: "10px 20px", borderRadius: 8, border: "1px solid var(--color-border-secondary)", background: "transparent", cursor: currentStep === 0 ? "not-allowed" : "pointer", color: currentStep === 0 ? "var(--color-text-tertiary)" : "var(--color-text-primary)", fontSize: 14, display: "flex", alignItems: "center", gap: 6 }}>
+              <i className="ti ti-arrow-left" style={{ fontSize: 15 }} aria-hidden="true" /> Previous
+            </button>
+            <div style={{ flex: 1 }} />
+            {isLastStep ? (
+              <button onClick={handleSubmit} disabled={!canSubmit}
+                style={{ padding: "10px 28px", borderRadius: 8, border: "none", background: canSubmit ? "#27AE60" : "var(--color-background-secondary)", cursor: canSubmit ? "pointer" : "not-allowed", color: canSubmit ? "#fff" : "var(--color-text-tertiary)", fontSize: 14, fontWeight: 500, display: "flex", alignItems: "center", gap: 6 }}>
+                <i className="ti ti-send" style={{ fontSize: 15 }} aria-hidden="true" /> Submit Application
+              </button>
+            ) : (
+              <button onClick={nextStep}
+                style={{ padding: "10px 28px", borderRadius: 8, border: "none", background: "#1F4E79", cursor: "pointer", color: "#fff", fontSize: 14, fontWeight: 500, display: "flex", alignItems: "center", gap: 6 }}>
+                Next <i className="ti ti-arrow-right" style={{ fontSize: 15 }} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+        <p style={{ textAlign: "center", fontSize: 11, color: "var(--color-text-tertiary)", marginTop: 16 }}>
+          <i className="ti ti-lock" style={{ fontSize: 11 }} aria-hidden="true" /> 256-bit encrypted · RBI compliant · Your data is safe with us
+        </p>
+      </div>
+    </div>
+  );
+}
