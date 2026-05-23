@@ -614,4 +614,36 @@ function Step1({ data, errors, onChange, onBlur }) {
   const tenureOptions = tenures ? Array.from({ length: Math.ceil((tenures.max - tenures.min) / 12) + 1 }, (_, i) => { const v = tenures.min + i * 12; return { value: String(v), label: `${v} months (${(v/12).toFixed(1)} yrs)` }; }).filter(opt => parseInt(opt.value, 10) <= allowedMaxTenure) : [];
 
   return (
-    <div>
+    <div>
+      <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 4, color: "var(--color-text-primary)" }}>Loan Details</h2>
+      <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 24 }}>Select the type and details of loan you're applying for</p>
+      
+      <Field id="loanType" label="Loan Type" error={errors.loanType} required>
+        <RadioGroup name="loanType" value={data.loanType} onChange={v => onChange("loanType", v)} error={errors.loanType}
+          options={[{ value: "Personal", label: "Personal", icon: "user" }, { value: "Home", label: "Home", icon: "home" }, { value: "Business", label: "Business", icon: "building-store" }]} />
+      </Field>
+      
+      {loanType && <>
+        <Field id="loanAmount" label={`Loan Amount (${formatINR(limits.min)} – ${formatINR(limits.max)})`} error={errors.loanAmount} required>
+          <CurrencyInput id="loanAmount" value={data.loanAmount} onChange={v => onChange("loanAmount", v)} onBlur={() => onBlur("loanAmount")} error={errors.loanAmount} placeholder={String(limits.min)} />
+        </Field>
+        <Field id="loanTenure" label="Loan Tenure" error={errors.loanTenure} required>
+          <Select id="loanTenure" value={data.loanTenure} onChange={v => onChange("loanTenure", v)} options={tenureOptions} placeholder="Select tenure" error={errors.loanTenure} />
+        </Field>
+        <Field id="loanPurpose" label="Loan Purpose" error={errors.loanPurpose} required>
+          <Select id="loanPurpose" value={data.loanPurpose} onChange={v => onChange("loanPurpose", v)} options={purposes} placeholder="Select purpose" error={errors.loanPurpose} />
+        </Field>
+        <Field id="referralCode" label="Referral Code" hint="Optional – 6 to 10 alphanumeric characters">
+          <Input id="referralCode" value={data.referralCode} onChange={v => onChange("referralCode", v)} placeholder="e.g. FRIEND2024" maxLength={10} />
+        </Field>
+      </>}
+    </div>
+  );
+}
+
+function Step2({ data, errors, onChange, onBlur }) {
+  const maxDOB = new Date(new Date().setFullYear(new Date().getFullYear() - 21)).toISOString().split("T")[0];
+  const minDOB = new Date(new Date().setFullYear(new Date().getFullYear() - 65)).toISOString().split("T")[0];
+  return (
+    <div>
+      <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 4 }}>Personal Information</h2>
