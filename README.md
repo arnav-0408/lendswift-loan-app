@@ -20,3 +20,7 @@ npm run dev
 
 ## Accessibility
 - Achieved WCAG 2.1 AA with semantic labels and focus transition hooks.
+
+## Tested Viewports
+- Mobile: 320px (JioPhone), 375px, 414px
+- Desktop: 1024px, 1440px, 1920px
