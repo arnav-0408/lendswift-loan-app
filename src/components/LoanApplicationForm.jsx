@@ -878,4 +878,128 @@ function Step5({ data, errors, onChange, onBlur }) {
             </Field>
           )}
           <Field id="businessAddr" label="Business Address" error={errors.businessAddr} required>
-            <Input id="businessAddr" value={data.businessAddr} onChange={v => onChange("businessAddr", v)} onBlur={() => onBlur("businessAddr")} error={errors.businessAddr} placeholder="Complete business address" />
+            <Input id="businessAddr" value={data.businessAddr} onChange={v => onChange("businessAddr", v)} onBlur={() => onBlur("businessAddr")} error={errors.businessAddr} placeholder="Complete business address" />
+          </Field>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Step6({ data, errors, onChange, onBlur, onVerified }) {
+  return (
+    <div>
+      <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 4 }}>Co-Applicant Details</h2>
+      <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 24 }}>A co-applicant is required for this loan type/amount</p>
+      <div style={{ background: "#FFF3E0", border: "1px solid #F39C12", borderRadius: 8, padding: 12, marginBottom: 20, fontSize: 12, color: "#856404" }}>
+        <i className="ti ti-info-circle" style={{ fontSize: 13 }} aria-hidden="true" /> Co-applicant strengthens your application and increases approval chances.
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 16px" }}>
+        <div style={{ gridColumn: "1/-1" }}>
+          <Field id="coAppName" label="Co-Applicant Full Name" error={errors.coAppName} required>
+            <Input id="coAppName" value={data.coAppName} onChange={v => onChange("coAppName", v)} onBlur={() => onBlur("coAppName")} error={errors.coAppName} placeholder="Full name" />
+          </Field>
+        </div>
+        <Field id="coAppRelation" label="Relationship" error={errors.coAppRelation} required>
+          <Select id="coAppRelation" value={data.coAppRelation} onChange={v => onChange("coAppRelation", v)} error={errors.coAppRelation}
+            options={data.maritalStatus === "Married" ? ["Spouse","Parent","Sibling","Business Partner"] : ["Parent","Sibling","Business Partner"]}
+            placeholder="Select relationship" />
+        </Field>
+        <Field id="coAppIncome" label="Co-Applicant Income" error={errors.coAppIncome} required>
+          <CurrencyInput id="coAppIncome" value={data.coAppIncome} onChange={v => onChange("coAppIncome", v)} onBlur={() => onBlur("coAppIncome")} error={errors.coAppIncome} placeholder="Monthly income" />
+        </Field>
+      </div>
+      <div style={{ marginBottom: 18 }}>
+        <VerificationInput id="coAppPAN" value={data.coAppPAN} onChange={v => onChange("coAppPAN", v)} label="Co-Applicant PAN" type="PAN" loanType={data.loanType}
+          onVerified={v => { onChange("coAppPANVerified", v); onVerified("coAppPAN", v); }} error={errors.coAppPAN} masked={true} />
+      </div>
+      <Field id="coAppConsent" error={errors.coAppConsent}>
+        <Checkbox id="coAppConsent" checked={data.coAppConsent} onChange={v => onChange("coAppConsent", v)} error={errors.coAppConsent}
+          label="The co-applicant has been informed and consents to their information being used in this loan application." />
+      </Field>
+      <div style={{ marginTop: 16 }}>
+        <label style={{ fontSize: 13, fontWeight: 500, color: "var(--color-text-secondary)", marginBottom: 8, display: "block" }}>Co-Applicant Signature <span style={{ color: "#E74C3C" }}>*</span></label>
+        <SignaturePad value={data.coAppSignature} onChange={v => onChange("coAppSignature", v)} />
+        {errors.coAppSignature && <p style={{ fontSize: 12, color: "#E74C3C", marginTop: 4 }}>{errors.coAppSignature}</p>}
+      </div>
+    </div>
+  );
+}
+
+function Step7({ data, errors, onChange }) {
+  const docs = getRequiredDocs(data);
+  return (
+    <div>
+      <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 4 }}>Documents & E-Signature</h2>
+      <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 24 }}>Upload required documents. Images are automatically compressed.</p>
+      <div style={{ background: "var(--color-background-secondary)", borderRadius: 10, padding: 16, marginBottom: 20 }}>
+        <h3 style={{ fontSize: 14, fontWeight: 500, marginBottom: 12, color: "#1F4E79" }}>Required Documents ({docs.filter(d => data.uploads?.[d.id]).length}/{docs.length} uploaded)</h3>
+        {docs.map(doc => (
+          <FileUpload key={doc.id} docId={doc.id} label={doc.label} formats={doc.formats} maxMB={doc.maxMB}
+            value={data.uploads?.[doc.id]} onChange={v => onChange("uploads", { ...(data.uploads || {}), [doc.id]: v })} />
+        ))}
+      </div>
+      <div style={{ background: "var(--color-background-secondary)", borderRadius: 10, padding: 16 }}>
+        <h3 style={{ fontSize: 14, fontWeight: 500, marginBottom: 4, color: "#1F4E79" }}>Electronic Signature</h3>
+        <p style={{ fontSize: 12, color: "var(--color-text-tertiary)", marginBottom: 12 }}>Your signature is legally valid under the IT Act, 2000 (Section 3A)</p>
+        <SignaturePad value={data.eSignature} onChange={v => onChange("eSignature", v)} />
+        {errors.eSignature && <p style={{ fontSize: 12, color: "#E74C3C", marginTop: 4 }}>{errors.eSignature}</p>}
+      </div>
+    </div>
+  );
+}
+
+function ReviewSection({ title, step, goToStep, children }) {
+  return (
+    <div style={{ background: "var(--color-background-primary)", border: "1px solid var(--color-border-tertiary)", borderRadius: 10, marginBottom: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderBottom: "1px solid var(--color-border-tertiary)" }}>
+        <h3 style={{ fontSize: 14, fontWeight: 500, margin: 0, color: "var(--color-text-primary)" }}>{title}</h3>
+        <button onClick={() => goToStep(step)} style={{ fontSize: 12, color: "#1F4E79", background: "transparent", border: "none", cursor: "pointer", textDecoration: "underline" }}>Edit</button>
+      </div>
+      <div style={{ padding: "12px 16px" }}>{children}</div>
+    </div>
+  );
+}
+
+function ReviewRow({ label, value }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, padding: "4px 0", borderBottom: "1px solid var(--color-border-tertiary)" }}>
+      <span style={{ color: "var(--color-text-secondary)" }}>{label}</span>
+      <span style={{ fontWeight: 500 }}>{value || "—"}</span>
+    </div>
+  );
+}
+
+function Step8({ data, onChange, goToStep }) {
+  const principal = parseFloat(data.loanAmount) || 0;
+  const tenure = parseFloat(data.loanTenure) || 12;
+  const rate = INTEREST_RATES[data.loanType] || 10.5;
+  const emi = calcEMI(principal, rate, tenure);
+  const totalCost = emi * tenure - principal;
+  const processingFee = Math.max(2000, Math.min(25000, principal * 0.01));
+  const income = parseFloat(data.monthlySalary || data.monthlyIncome || 0) + parseFloat(data.coAppIncome || 0);
+  const emiRatio = income > 0 ? (emi / income) * 100 : 0;
+  const allDocs = getRequiredDocs(data);
+  const uploadedCount = allDocs.filter(d => data.uploads?.[d.id]).length;
+  const allUploaded = uploadedCount === allDocs.length;
+  const allConsents = emiRatio > 50 
+    ? (data.consent1 && data.consent2 && data.consent3 && data.consent4 && data.consent5)
+    : (data.consent1 && data.consent2 && data.consent3 && data.consent4);
+  const canSubmit = allUploaded && allConsents && data.eSignature;
+
+  return (
+    <div>
+      <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 4 }}>Review & Submit</h2>
+      <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 24 }}>Please review all details before submitting your application</p>
+      <div style={{ background: "linear-gradient(135deg, #1F4E79, #2980B9)", borderRadius: 12, padding: 20, marginBottom: 20, color: "#fff" }}>
+        <h3 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 500, opacity: 0.85 }}>Pre-Approval Summary</h3>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          {[["Loan Amount", formatINR(principal)], ["Tenure", `${tenure} months`], ["Interest Rate", `${rate}% p.a.`], ["Est. EMI", formatINR(Math.round(emi))], ["Total Interest", formatINR(Math.round(totalCost))], ["Processing Fee", formatINR(Math.round(processingFee))]].map(([l, v]) => (
+            <div key={l} style={{ background: "rgba(255,255,255,0.12)", borderRadius: 8, padding: "10px 14px" }}>
+              <p style={{ margin: 0, fontSize: 11, opacity: 0.7 }}>{l}</p>
+              <p style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>{v}</p>
+            </div>
+          ))}
+        </div>
+        {emiRatio > 50 && <div style={{ marginTop: 12, background: "rgba(231,76,60,0.3)", borderRadius: 8, padding: "8px 12px", fontSize: 12 }}>
+          <i className="ti ti-alert-triangle" aria-hidden="true" /> EMI ({emiRatio.toFixed(0)}% of income) exceeds 50% threshold. Additional documentation may be required.
