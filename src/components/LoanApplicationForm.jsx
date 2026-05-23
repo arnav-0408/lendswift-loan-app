@@ -816,4 +816,44 @@ function Step4({ data, errors, onChange, onBlur }) {
               <i className="ti ti-alert-triangle" style={{ fontSize: 13 }} aria-hidden="true" /> Warning: Selected state does not match state of PIN ({PIN_DATA[data.permPIN].state}).
             </div>
           )}
-        </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Step5({ data, errors, onChange, onBlur }) {
+  const et = data.employmentType;
+  return (
+    <div>
+      <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 4 }}>Employment & Income</h2>
+      <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 24 }}>Tell us about your employment and income details</p>
+      <Field id="employmentType" label="Employment Type" error={errors.employmentType} required>
+        <RadioGroup name="employmentType" value={data.employmentType} onChange={v => onChange("employmentType", v)} error={errors.employmentType}
+          options={[{ value: "Salaried", label: "Salaried", icon: "briefcase" }, { value: "Self-Employed", label: "Self-Employed", icon: "user-check" }, { value: "Business Owner", label: "Business Owner", icon: "building" }]} />
+      </Field>
+      {et === "Salaried" && (
+        <div style={{ background: "var(--color-background-secondary)", borderRadius: 10, padding: 16, marginBottom: 12 }}>
+          <Field id="companyName" label="Company Name" error={errors.companyName} required>
+            <Input id="companyName" value={data.companyName} onChange={v => onChange("companyName", v)} onBlur={() => onBlur("companyName")} error={errors.companyName} placeholder="Your employer's name" />
+          </Field>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 16px" }}>
+            <Field id="designation" label="Designation" error={errors.designation} required>
+              <Input id="designation" value={data.designation} onChange={v => onChange("designation", v)} onBlur={() => onBlur("designation")} error={errors.designation} placeholder="Your job title" />
+            </Field>
+            <Field id="yearsExp" label="Years of Experience" error={errors.yearsExp} required>
+              <Input id="yearsExp" type="number" value={data.yearsExp} onChange={v => onChange("yearsExp", v)} onBlur={() => onBlur("yearsExp")} error={errors.yearsExp} placeholder="0" />
+            </Field>
+          </div>
+          <Field id="monthlySalary" label="Monthly Net Salary" error={errors.monthlySalary} required hint="Take-home salary after tax deductions">
+            <CurrencyInput id="monthlySalary" value={data.monthlySalary} onChange={v => onChange("monthlySalary", v)} onBlur={() => onBlur("monthlySalary")} error={errors.monthlySalary} placeholder="30000" />
+          </Field>
+        </div>
+      )}
+      {(et === "Self-Employed" || et === "Business Owner") && (
+        <div style={{ background: "var(--color-background-secondary)", borderRadius: 10, padding: 16, marginBottom: 12 }}>
+          <Field id="businessName" label="Business Name" error={errors.businessName} required>
+            <Input id="businessName" value={data.businessName} onChange={v => onChange("businessName", v)} onBlur={() => onBlur("businessName")} error={errors.businessName} placeholder="Your business name" />
+          </Field>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 16px" }}>
+            <Field id="businessType" label="Business Type" error={errors.businessType} required>
