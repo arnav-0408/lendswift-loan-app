@@ -721,4 +721,99 @@ function Step4({ data, errors, onChange, onBlur }) {
   const [pinLoading, setPinLoading] = useState(false);
   const lookupPIN = async (pin) => {
     if (!pin || pin.length !== 6) return;
-    setPinLoading(true);
+    setPinLoading(true);
+    await new Promise(r => setTimeout(r, 400));
+    const result = PIN_DATA[pin];
+    if (result) {
+      onChange("currentCity", result.city);
+      onChange("currentState", result.state);
+      onChange("currentPO", result.po);
+    } else {
+      onChange("currentPO", "");
+    }
+    setPinLoading(false);
+  };
+
+  const lookupPermPIN = async (pin) => {
+    if (!pin || pin.length !== 6) return;
+    const result = PIN_DATA[pin];
+    if (result) {
+      onChange("permCity", result.city);
+      onChange("permState", result.state);
+    }
+  };
+
+  const currentPinMismatch = data.currentPIN && PIN_DATA[data.currentPIN] && PIN_DATA[data.currentPIN].state !== data.currentState;
+  const permPinMismatch = !data.sameAsPermanent && data.permPIN && PIN_DATA[data.permPIN] && PIN_DATA[data.permPIN].state !== data.permState;
+
+  return (
+    <div>
+      <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 4 }}>Address Information</h2>
+      <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 24 }}>Enter your current and permanent address details</p>
+      <div style={{ background: "var(--color-background-secondary)", borderRadius: 10, padding: 16, marginBottom: 20 }}>
+        <h3 style={{ fontSize: 14, fontWeight: 500, marginBottom: 16, color: "#1F4E79" }}>Current Address</h3>
+        <Field id="currentAddr1" label="Address Line 1" error={errors.currentAddr1} required>
+          <Input id="currentAddr1" value={data.currentAddr1} onChange={v => onChange("currentAddr1", v)} onBlur={() => onBlur("currentAddr1")} error={errors.currentAddr1} placeholder="House/Flat No., Street Name" autoComplete="address-line1" />
+        </Field>
+        <Field id="currentAddr2" label="Address Line 2">
+          <Input id="currentAddr2" value={data.currentAddr2} onChange={v => onChange("currentAddr2", v)} placeholder="Area, Landmark (optional)" autoComplete="address-line2" />
+        </Field>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 16px" }}>
+          <Field id="currentPIN" label="PIN Code" error={errors.currentPIN} required hint={data.currentPIN?.length === 6 && !data.currentPO && !pinLoading ? "PIN not in database — fill city/state manually" : ""}>
+            <div style={{ position: "relative" }}>
+              <Input id="currentPIN" value={data.currentPIN} onChange={v => { const p = v.replace(/\D/g,""); onChange("currentPIN", p); if (p.length === 6) lookupPIN(p); }} onBlur={() => { onBlur("currentPIN"); if (data.currentPIN?.length === 6) lookupPIN(data.currentPIN); }} error={errors.currentPIN} maxLength={6} placeholder="6-digit PIN" autoComplete="postal-code" />
+              {pinLoading && <i className="ti ti-loader-2" style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#1F4E79", animation: "spin 1s linear infinite" }} aria-hidden="true" />}
+              {!pinLoading && data.currentPIN?.length === 6 && data.currentPO && <i className="ti ti-circle-check-filled" style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#27AE60" }} aria-hidden="true" />}
+            </div>
+          </Field>
+          <Field id="currentCity" label="City" error={errors.currentCity} required>
+            <Input id="currentCity" value={data.currentCity} onChange={v => onChange("currentCity", v)} onBlur={() => onBlur("currentCity")} error={errors.currentCity} placeholder="Auto-filled from PIN" autoComplete="address-level2" />
+          </Field>
+          <Field id="currentState" label="State" error={errors.currentState} required>
+            <Select id="currentState" value={data.currentState} onChange={v => onChange("currentState", v)} options={INDIAN_STATES} placeholder="Select state" error={errors.currentState} />
+          </Field>
+          <Field id="residenceType" label="Residence Type" error={errors.residenceType} required>
+            <Select id="residenceType" value={data.residenceType} onChange={v => onChange("residenceType", v)} options={["Owned","Rented","Company Provided","Family Owned"]} placeholder="Select type" error={errors.residenceType} />
+          </Field>
+        </div>
+        {currentPinMismatch && (
+          <div style={{ background: "#FFF9E6", border: "1px solid #F39C12", borderRadius: 8, padding: 10, fontSize: 12, color: "#856404", marginBottom: 12 }}>
+            <i className="ti ti-alert-triangle" style={{ fontSize: 13 }} aria-hidden="true" /> Warning: Selected state does not match state of PIN ({PIN_DATA[data.currentPIN].state}).
+          </div>
+        )}
+        {data.residenceType === "Rented" && (
+          <Field id="monthlyRent" label="Monthly Rent" error={errors.monthlyRent} required>
+            <CurrencyInput id="monthlyRent" value={data.monthlyRent} onChange={data.monthlyRent} onBlur={() => onBlur("monthlyRent")} error={errors.monthlyRent} placeholder="5000" />
+          </Field>
+        )}
+        <Field id="yearsAtAddr" label="Years at Current Address" error={errors.yearsAtAddr} required>
+          <Input id="yearsAtAddr" type="number" value={data.yearsAtAddr} onChange={v => onChange("yearsAtAddr", v)} onBlur={() => onBlur("yearsAtAddr")} error={errors.yearsAtAddr} placeholder="0" />
+        </Field>
+        {data.currentPO && <p style={{ fontSize: 12, color: "#27AE60", margin: "-8px 0 12px" }}><i className="ti ti-map-pin" aria-hidden="true" /> Post Office: {data.currentPO}</p>}
+      </div>
+      <Field id="sameAsPermanent">
+        <Checkbox id="sameAsPermanent" checked={data.sameAsPermanent} onChange={v => onChange("sameAsPermanent", v)} label="My permanent address is the same as my current address" />
+      </Field>
+      {!data.sameAsPermanent && (
+        <div style={{ background: "var(--color-background-secondary)", borderRadius: 10, padding: 16 }}>
+          <h3 style={{ fontSize: 14, fontWeight: 500, marginBottom: 16, color: "#1F4E79" }}>Permanent Address</h3>
+          <Field id="permAddr1" label="Address Line 1" error={errors.permAddr1} required>
+            <Input id="permAddr1" value={data.permAddr1} onChange={v => onChange("permAddr1", v)} onBlur={() => onBlur("permAddr1")} error={errors.permAddr1} placeholder="House/Flat No., Street Name" />
+          </Field>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 16px" }}>
+            <Field id="permPIN" label="PIN Code" error={errors.permPIN} required>
+              <Input id="permPIN" value={data.permPIN} onChange={v => { const p = v.replace(/\D/g,""); onChange("permPIN", p); if (p.length === 6) lookupPermPIN(p); }} onBlur={() => onBlur("permPIN")} maxLength={6} placeholder="6-digit PIN" />
+            </Field>
+            <Field id="permCity" label="City" error={errors.permCity} required>
+              <Input id="permCity" value={data.permCity} onChange={v => onChange("permCity", v)} onBlur={() => onBlur("permCity")} placeholder="City" />
+            </Field>
+            <Field id="permState" label="State" error={errors.permState} required>
+              <Select id="permState" value={data.permState} onChange={v => onChange("permState", v)} options={INDIAN_STATES} placeholder="Select state" error={errors.permState} />
+            </Field>
+          </div>
+          {permPinMismatch && (
+            <div style={{ background: "#FFF9E6", border: "1px solid #F39C12", borderRadius: 8, padding: 10, fontSize: 12, color: "#856404", marginTop: 8 }}>
+              <i className="ti ti-alert-triangle" style={{ fontSize: 13 }} aria-hidden="true" /> Warning: Selected state does not match state of PIN ({PIN_DATA[data.permPIN].state}).
+            </div>
+          )}
+        </div>
