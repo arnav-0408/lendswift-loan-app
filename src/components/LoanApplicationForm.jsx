@@ -481,4 +481,53 @@ function SignaturePad({ value, onChange }) {
   const startDraw = (e) => {
     e.preventDefault();
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d");
+    ctx.strokeStyle = "#1F4E79"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    const pos = getPos(e, canvas);
+    ctx.beginPath(); ctx.moveTo(pos.x, pos.y);
+    lastPos.current = pos;
+    setDrawing(true); setIsEmpty(false);
+  };
+  const draw = (e) => {
+    if (!drawing) return; e.preventDefault();
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    const pos = getPos(e, canvas);
+    ctx.beginPath(); ctx.moveTo(lastPos.current.x, lastPos.current.y); ctx.lineTo(pos.x, pos.y); ctx.stroke();
+    lastPos.current = pos;
+  };
+  const endDraw = () => {
+    if (!drawing) return; setDrawing(false);
+    onChange(canvasRef.current.toDataURL("image/png"));
+  };
+  const clear = () => {
+    const canvas = canvasRef.current;
+    canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+    setIsEmpty(true); onChange(null);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === ' ' || e.key === 'Backspace' || e.key === 'Delete') {
+      e.preventDefault();
+      clear();
+    }
+  };
+
+  return (
+    <div>
+      <div style={{ border: "1px solid var(--color-border-secondary)", borderRadius: 8, overflow: "hidden", background: "#FAFAFA", position: "relative" }}>
+        <canvas ref={canvasRef} width={520} height={120}
+          onMouseDown={startDraw} onMouseMove={draw} onMouseUp={endDraw} onMouseLeave={endDraw}
+          onTouchStart={startDraw} onTouchMove={draw} onTouchEnd={endDraw}
+          tabIndex={0} onKeyDown={handleKeyDown}
+          aria-label="Signature drawing pad. Use mouse or touch to draw. Press space or backspace to clear."
+          style={{ display: "block", width: "100%", touchAction: "none", cursor: "crosshair" }} />
+        {isEmpty && <p style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", color: "var(--color-text-tertiary)", fontSize: 13, pointerEvents: "none", margin: 0 }}>Draw your signature here</p>}
+        {isBlurred && (
+          <div style={{
+            position: "absolute",
+            inset: 0,
+            background: "rgba(240, 240, 240, 0.95)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
