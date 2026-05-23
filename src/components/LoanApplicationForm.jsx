@@ -182,4 +182,83 @@ function getRequiredDocs(formData) {
 }
 
 // ─── FORM FIELD COMPONENTS ────────────────────────────────────────────────────
-function Field({ id, label, error, required, children, hint }) {
+function Field({ id, label, error, required, children, hint }) {
+  const errorId = error && id ? `${id}-error` : undefined;
+  return (
+    <div style={{ marginBottom: 18 }}>
+      {label && <label htmlFor={id} style={{ display: "block", fontSize: 13, fontWeight: 500, color: "var(--color-text-secondary)", marginBottom: 6 }}>
+        {label} {required && <span style={{ color: "#E74C3C" }}>*</span>}
+      </label>}
+      {children}
+      {hint && !error && <p style={{ fontSize: 12, color: "var(--color-text-tertiary)", marginTop: 4 }}>{hint}</p>}
+      {error && <p id={errorId} role="alert" aria-live="polite" style={{ fontSize: 12, color: "#E74C3C", marginTop: 4, display: "flex", alignItems: "center", gap: 4 }}>
+        <i className="ti ti-alert-circle" style={{ fontSize: 13 }} aria-hidden="true" /> {error}
+      </p>}
+    </div>
+  );
+}
+
+function Input({ id, value, onChange, onBlur, placeholder, type = "text", error, maxLength, disabled, autoComplete, ...rest }) {
+  return (
+    <input id={id} type={type} value={value || ""} onChange={e => onChange(e.target.value)} onBlur={onBlur}
+      placeholder={placeholder} maxLength={maxLength} disabled={disabled} autoComplete={autoComplete}
+      aria-invalid={!!error}
+      aria-describedby={error ? `${id}-error` : undefined}
+      className="form-input"
+      style={{ width: "100%", boxSizing: "border-box", padding: "9px 12px", fontSize: 14,
+        border: `1px solid ${error ? "#E74C3C" : "var(--color-border-secondary)"}`,
+        borderRadius: 8, background: "var(--color-background-primary)", color: "var(--color-text-primary)",
+        transition: "border-color 0.15s" }}
+      {...rest} />
+  );
+}
+
+function Select({ id, value, onChange, options, error, placeholder }) {
+  return (
+    <select id={id} value={value || ""} onChange={e => onChange(e.target.value)}
+      aria-invalid={!!error}
+      aria-describedby={error ? `${id}-error` : undefined}
+      className="form-select"
+      style={{ width: "100%", boxSizing: "border-box", padding: "9px 12px", fontSize: 14,
+        border: `1px solid ${error ? "#E74C3C" : "var(--color-border-secondary)"}`,
+        borderRadius: 8, background: "var(--color-background-primary)", color: value ? "var(--color-text-primary)" : "var(--color-text-tertiary)" }}>
+      {placeholder && <option value="">{placeholder}</option>}
+      {options.map(o => <option key={o.value || o} value={o.value || o}>{o.label || o}</option>)}
+    </select>
+  );
+}
+
+function RadioGroup({ name, value, onChange, options, error }) {
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }} role="radiogroup" aria-invalid={!!error}>
+      {options.map((opt, idx) => {
+        const optionId = `${name}-${opt.value}-${idx}`;
+        return (
+          <label key={opt.value} htmlFor={optionId} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 16px",
+            border: `1px solid ${value === opt.value ? "#1F4E79" : "var(--color-border-secondary)"}`,
+            borderRadius: 8, cursor: "pointer", fontSize: 14, fontWeight: value === opt.value ? 500 : 400,
+            color: value === opt.value ? "#1F4E79" : "var(--color-text-primary)",
+            background: value === opt.value ? "#E8F0F8" : "var(--color-background-primary)", transition: "all 0.15s" }}>
+            <input type="radio" id={optionId} name={name} value={opt.value} checked={value === opt.value} onChange={() => onChange(opt.value)}
+              style={{ accentColor: "#1F4E79" }} />
+            {opt.icon && <i className={`ti ti-${opt.icon}`} style={{ fontSize: 16 }} aria-hidden="true" />}
+            {opt.label}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+function Checkbox({ id, checked, onChange, label, error }) {
+  return (
+    <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
+      <input id={id} type="checkbox" checked={checked || false} onChange={e => onChange(e.target.checked)}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        style={{ marginTop: 2, accentColor: "#1F4E79", width: 16, height: 16, flexShrink: 0 }} />
+      <span style={{ fontSize: 13, color: error ? "#E74C3C" : "var(--color-text-primary)", lineHeight: 1.5 }}>{label}</span>
+    </label>
+  );
+}
+
