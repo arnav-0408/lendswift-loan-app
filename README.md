@@ -17,3 +17,6 @@ npm run dev
 ## Architecture Decisions
 - Used Wizard Component Pattern with Step Registry.
 - Leveraged native Web Crypto API over third-party dependencies to minimize bundle size.
+
+## Accessibility
+- Achieved WCAG 2.1 AA with semantic labels and focus transition hooks.
