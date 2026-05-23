@@ -97,4 +97,89 @@ const PIN_DATA = {
   "194101":{"city":"Leh","state":"Ladakh","po":"GPO"}
 };
 
-// ─── UTILITIES ───────────────────────────────────────────────────────────────
+// ─── UTILITIES ───────────────────────────────────────────────────────────────
+function verhoeffCheck(num) {
+  const digits = String(num).split("").map(Number).reverse();
+  let c = 0;
+  for (let i = 0; i < digits.length; i++) c = VERHOEFF_D[c][VERHOEFF_P[i % 8][digits[i]]];
+  return c === 0;
+}
+function validatePAN(pan, loanType) {
+  if (!pan || pan.length !== 10) return "PAN must be 10 characters";
+  if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) return "PAN format must be AAAAA9999A";
+  const entityChar = pan[3];
+  if (!VALID_PAN_ENTITY_CHARS[entityChar]) return `PAN 4th character '${entityChar}' is not a valid entity type (P for Individual, C for Company, etc.)`;
+  if (loanType === "Business") { if (!["P","C","F"].includes(entityChar)) return "Business loans require PAN with entity type P, C, or F"; }
+  else { if (entityChar !== "P") return "Personal/Home loans require PAN with entity type P (Individual)"; }
+  return null;
+}
+function validateAadhaar(aadhaar) {
+  if (!aadhaar || aadhaar.length !== 12) return "Aadhaar must be 12 digits";
+  if (!/^\d{12}$/.test(aadhaar)) return "Aadhaar must contain only digits";
+  if (!verhoeffCheck(aadhaar)) return "Invalid Aadhaar number (checksum failed)";
+  return null;
+}
+function formatINR(num) {
+  if (!num) return "₹0";
+  return "₹" + Number(num).toLocaleString("en-IN");
+}
+function calcEMI(principal, annualRate, tenureMonths) {
+  const r = annualRate / 12 / 100;
+  const n = tenureMonths;
+  if (r === 0) return principal / n;
+  return (principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+}
+function calcAge(dob) {
+  if (!dob) return 0;
+  const today = new Date();
+  const parts = dob.split("-");
+  if (parts.length !== 3) return 0;
+  const year = parseInt(parts[0], 10);
+  const month = parseInt(parts[1], 10) - 1;
+  const day = parseInt(parts[2], 10);
+  const birth = new Date(year, month, day);
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+  return age;
+}
+function generateUUID() {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+function maskValue(val, showLast = 4) {
+  if (!val) return "";
+  const s = String(val);
+  if (s.length <= showLast) return s;
+  return "*".repeat(s.length - showLast) + s.slice(-showLast);
+}
+function needsStep6(formData) {
+  const { loanType, loanAmount } = formData;
+  const amt = parseFloat(loanAmount) || 0;
+  if (loanType === "Home") return true;
+  if (loanType === "Personal" && amt > 500000) return true;
+  if (loanType === "Business" && amt > 2000000) return true;
+  return false;
+}
+function getRequiredDocs(formData) {
+  const { loanType, employmentType, panVerified } = formData;
+  const docs = [];
+  if (!panVerified) docs.push({ id: "pan_card", label: "PAN Card Copy", formats: ["PDF","JPG","PNG"], maxMB: 5 });
+  docs.push({ id: "aadhaar_front", label: "Aadhaar Card (Front)", formats: ["PDF","JPG","PNG"], maxMB: 5 });
+  docs.push({ id: "aadhaar_back", label: "Aadhaar Card (Back)", formats: ["PDF","JPG","PNG"], maxMB: 5 });
+  docs.push({ id: "bank_statement", label: "Bank Statement (Last 6 months)", formats: ["PDF"], maxMB: 10 });
+  docs.push({ id: "photograph", label: "Passport Size Photograph", formats: ["JPG","PNG"], maxMB: 2 });
+  if (employmentType === "Salaried") docs.push({ id: "salary_slips", label: "Salary Slips (Last 3 months)", formats: ["PDF"], maxMB: 5 });
+  if (["Self-Employed","Business Owner"].includes(employmentType)) docs.push({ id: "itr", label: "ITR (Last 2 years)", formats: ["PDF"], maxMB: 5 });
+  if (loanType === "Home") docs.push({ id: "property_docs", label: "Property Documents", formats: ["PDF"], maxMB: 10 });
+  if (loanType === "Business") {
+    docs.push({ id: "business_reg", label: "Business Registration Certificate", formats: ["PDF"], maxMB: 5 });
+    docs.push({ id: "gst_returns", label: "GST Returns (Last 4 quarters)", formats: ["PDF"], maxMB: 5 });
+  }
+  return docs;
+}
+
+// ─── FORM FIELD COMPONENTS ────────────────────────────────────────────────────
+function Field({ id, label, error, required, children, hint }) {
