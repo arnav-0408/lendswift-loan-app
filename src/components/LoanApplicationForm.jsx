@@ -1315,4 +1315,117 @@ export default function LoanApplicationForm() {
       ["pan","aadhaar","aadhaarConsent"],
       ["currentAddr1","currentPIN","currentCity","currentState","residenceType","yearsAtAddr"],
       ["employmentType","companyName","designation","monthlySalary","yearsExp","businessName","businessType","yearsInBusiness","annualTurnover","monthlyIncome","gstNumber","businessAddr"],
-      ["coAppName","coAppRelation","coAppIncome","coAppPAN","coAppConsent","coAppSignature"],
+      ["coAppName","coAppRelation","coAppIncome","coAppPAN","coAppConsent","coAppSignature"],
+      ["eSignature"],
+      []
+    ];
+    const realStep = showStep6 ? stepIdx : stepIdx >= 5 ? stepIdx + 1 : stepIdx;
+    const fields = [...(stepFields[realStep] || [])];
+    if (realStep === 3 && !formData.sameAsPermanent) {
+      fields.push("permAddr1", "permPIN", "permCity", "permState");
+    }
+    const newErrors = {};
+    fields.forEach(f => { const e = getFieldError(f, formData[f], formData); if (e) newErrors[f] = e; });
+    setErrors(prev => ({ ...prev, ...newErrors }));
+    setTouched(prev => { const t = { ...prev }; fields.forEach(f => t[f] = true); return t; });
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const nextStep = () => {
+    if (validateStep(currentStep)) {
+      if (currentStep < activeSteps.length - 1) { setCurrentStep(s => s + 1); window.scrollTo(0, 0); }
+    }
+  };
+  const prevStep = () => { if (currentStep > 0) { setCurrentStep(s => s - 1); window.scrollTo(0, 0); } };
+
+  const handleSubmit = () => {
+    if (draft) {
+      localStorage.removeItem(draft.key);
+    }
+    setSubmitted(true);
+  };
+
+  const handleResume = async () => {
+    const state = await resume();
+    if (state) {
+      setFormData(state.formData);
+      setCurrentStep(state.currentStep || 0);
+    }
+    setShowResume(false);
+  };
+
+  const handleStartFresh = () => {
+    startFresh();
+    setShowResume(false);
+  };
+
+  const renderStep = () => {
+    const realIdx = showStep6 ? currentStep : currentStep >= 5 ? currentStep + 1 : currentStep;
+    const props = { data: formData, errors, onChange: handleChange, onBlur: handleBlur };
+    switch (realIdx) {
+      case 0: return <Step1 {...props} />;
+      case 1: return <Step2 {...props} />;
+      case 2: return <Step3 {...props} onVerified={(field, verified) => { if (verified) { setErrors(prev => ({ ...prev, [field]: null })); } }} />;
+      case 3: return <Step4 {...props} />;
+      case 4: return <Step5 {...props} />;
+      case 5: return <Step6 {...props} onVerified={(field, verified) => { if (verified) { setErrors(prev => ({ ...prev, [field]: null })); } }} />;
+      case 6: return <Step7 {...props} />;
+      case 7: return <Step8 data={formData} onChange={handleChange} goToStep={s => { setCurrentStep(showStep6 ? s : s > 4 ? s - 1 : s); }} />;
+      default: return null;
+    }
+  };
+
+  const isLastStep = currentStep === activeSteps.length - 1;
+  const principal = parseFloat(formData.loanAmount) || 0;
+  const income = parseFloat(formData.monthlySalary || formData.monthlyIncome || 0) + parseFloat(formData.coAppIncome || 0);
+  const emi = principal > 0 ? Math.round(calcEMI(principal, INTEREST_RATES[formData.loanType] || 10.5, parseFloat(formData.loanTenure) || 12)) : 0;
+  const emiRatio = income > 0 ? (emi / income) * 100 : 0;
+  const allDocs = getRequiredDocs(formData);
+  const allUploaded = allDocs.length > 0 && allDocs.every(d => formData.uploads?.[d.id] && formData.uploads[d.id].length > 0);
+  
+  const allConsents = emiRatio > 50 
+    ? (formData.consent1 && formData.consent2 && formData.consent3 && formData.consent4 && formData.consent5)
+    : (formData.consent1 && formData.consent2 && formData.consent3 && formData.consent4);
+  const canSubmit = allUploaded && allConsents && formData.eSignature;
+
+  return (
+    <div style={{ minHeight: "100vh", background: "var(--color-background-tertiary)", fontFamily: "'Georgia', serif" }}>
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        * { box-sizing: border-box; }
+        input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+        select, input, textarea { font-family: inherit; }
+      `}</style>
+      
+      {/* Header */}
+      <div style={{ background: "#1F4E79", color: "#fff", padding: "16px 24px", position: "sticky", top: 0, zIndex: 100, boxShadow: "0 2px 8px rgba(0,0,0,0.15)" }}>
+        <div style={{ maxWidth: 760, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="LendSwift logo">
+              <rect width="40" height="40" rx="10" fill="rgba(255,255,255,0.18)"/>
+              <path d="M8 28L20 12L32 28" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M14 28L20 20L26 28" stroke="#27AE60" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+              <circle cx="20" cy="12" r="2.5" fill="white"/>
+              <line x1="10" y1="32" x2="30" y2="32" stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" strokeLinecap="round"/>
+            </svg>
+            <div>
+              <p style={{ margin: 0, fontSize: 17, fontWeight: 700, fontFamily: "'Trebuchet MS', sans-serif", letterSpacing: 0.5 }}>LendSwift</p>
+              <p style={{ margin: 0, fontSize: 10, opacity: 0.75, fontFamily: "sans-serif", letterSpacing: 0.3 }}>NBFC · RBI Registered</p>
+            </div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            {saveIndicator && <span style={{ fontSize: 11, opacity: 0.8, display: "flex", alignItems: "center", gap: 4 }}>
+              <i className="ti ti-device-floppy" style={{ fontSize: 12 }} aria-hidden="true" /> Saved
+            </span>}
+            {formData.loanType && emi > 0 && <div style={{ textAlign: "right" }}>
+              <p style={{ margin: 0, fontSize: 11, opacity: 0.7, fontFamily: "sans-serif" }}>Est. EMI</p>
+              <p style={{ margin: 0, fontSize: 14, fontWeight: 600, fontFamily: "sans-serif" }}>{formatINR(emi)}/mo</p>
+            </div>}
+            <i className="ti ti-lock" style={{ fontSize: 16, opacity: 0.7 }} title="SSL Secured" aria-label="SSL Secured" />
+          </div>
+        </div>
+      </div>
+
+      {/* Resume Modal */}
+      {showResume && (
