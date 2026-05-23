@@ -13,3 +13,7 @@ A production-grade, 8+ step multi-step loan application form featuring secure cl
 npm install
 npm run dev
 ```
+
+## Architecture Decisions
+- Used Wizard Component Pattern with Step Registry.
+- Leveraged native Web Crypto API over third-party dependencies to minimize bundle size.
