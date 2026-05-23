@@ -24,3 +24,7 @@ npm run dev
 ## Tested Viewports
 - Mobile: 320px (JioPhone), 375px, 414px
 - Desktop: 1024px, 1440px, 1920px
+
+
+## Deployment URL
+- Live: https://lendswift-nbfc.vercel.app
