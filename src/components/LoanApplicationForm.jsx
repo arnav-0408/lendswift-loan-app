@@ -646,4 +646,79 @@ function Step2({ data, errors, onChange, onBlur }) {
   const minDOB = new Date(new Date().setFullYear(new Date().getFullYear() - 65)).toISOString().split("T")[0];
   return (
     <div>
-      <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 4 }}>Personal Information</h2>
+      <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 4 }}>Personal Information</h2>
+      <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 24 }}>Please enter your personal details as per your PAN card</p>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 16px" }}>
+        <div style={{ gridColumn: "1/-1" }}>
+          <Field id="fullName" label="Full Name (as per PAN)" error={errors.fullName} required>
+            <Input id="fullName" value={data.fullName} onChange={v => onChange("fullName", v)} onBlur={() => onBlur("fullName")} error={errors.fullName} placeholder="As printed on your PAN card" autoComplete="given-name" />
+          </Field>
+        </div>
+        <Field id="dob" label="Date of Birth" error={errors.dob} required>
+          <Input id="dob" type="date" value={data.dob} onChange={v => onChange("dob", v)} onBlur={() => onBlur("dob")} error={errors.dob} max={maxDOB} min={minDOB} />
+        </Field>
+        <Field id="gender" label="Gender" error={errors.gender} required>
+          <Select id="gender" value={data.gender} onChange={v => onChange("gender", v)} options={["Male","Female","Other"]} placeholder="Select" error={errors.gender} />
+        </Field>
+        <Field id="maritalStatus" label="Marital Status" error={errors.maritalStatus} required>
+          <Select id="maritalStatus" value={data.maritalStatus} onChange={v => onChange("maritalStatus", v)} options={["Single","Married","Divorced","Widowed"]} placeholder="Select" error={errors.maritalStatus} />
+        </Field>
+        <Field id="fatherName" label="Father's Name" error={errors.fatherName} required>
+          <Input id="fatherName" value={data.fatherName} onChange={v => onChange("fatherName", v)} onBlur={() => onBlur("fatherName")} error={errors.fatherName} placeholder="Father's full name" />
+        </Field>
+        <Field id="motherName" label="Mother's Name" error={errors.motherName} required>
+          <Input id="motherName" value={data.motherName} onChange={v => onChange("motherName", v)} onBlur={() => onBlur("motherName")} error={errors.motherName} placeholder="Mother's full name" />
+        </Field>
+        <div style={{ gridColumn: "1/-1" }}>
+          <Field id="email" label="Email Address" error={errors.email} required>
+            <Input id="email" type="email" value={data.email} onChange={v => onChange("email", v)} onBlur={() => onBlur("email")} error={errors.email} placeholder="your@email.com" autoComplete="email" />
+          </Field>
+        </div>
+        <Field id="mobile" label="Mobile Number" error={errors.mobile} required hint="10-digit mobile starting with 6-9">
+          <Input id="mobile" type="tel" value={data.mobile} onChange={v => onChange("mobile", v.replace(/\D/g,""))} onBlur={() => onBlur("mobile")} error={errors.mobile} placeholder="9876543210" maxLength={10} autoComplete="tel" />
+        </Field>
+        <Field id="altMobile" label="Alternate Mobile" error={errors.altMobile} hint="Optional – 10-digit starting with 6-9">
+          <Input id="altMobile" type="tel" value={data.altMobile} onChange={v => onChange("altMobile", v.replace(/\D/g,""))} onBlur={() => onBlur("altMobile")} error={errors.altMobile} placeholder="Alternative number" maxLength={10} />
+        </Field>
+      </div>
+    </div>
+  );
+}
+
+function Step3({ data, errors, onChange, onVerified }) {
+  return (
+    <div>
+      <h2 style={{ fontSize: 18, fontWeight: 500, marginBottom: 4 }}>Identity Verification (KYC)</h2>
+      <p style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 24 }}>Your identity will be verified digitally for compliance</p>
+      <div style={{ marginBottom: 18 }}>
+        <VerificationInput id="pan" value={data.pan} onChange={v => onChange("pan", v)} label="PAN Number" type="PAN" loanType={data.loanType}
+          onVerified={v => { onChange("panVerified", v); onVerified("pan", v); }} error={errors.pan} masked={true} />
+      </div>
+      <div style={{ marginBottom: 18 }}>
+        <VerificationInput id="aadhaar" value={data.aadhaar} onChange={v => onChange("aadhaar", v)} label="Aadhaar Number" type="Aadhaar"
+          onVerified={v => { onChange("aadhaarVerified", v); onVerified("aadhaar", v); }} error={errors.aadhaar} masked={true} />
+      </div>
+      <Field id="aadhaarConsent" error={errors.aadhaarConsent}>
+        <Checkbox id="aadhaarConsent" checked={data.aadhaarConsent} onChange={v => onChange("aadhaarConsent", v)} error={errors.aadhaarConsent}
+          label="I consent to my Aadhaar data being used for verification as per the Aadhaar Act, 2016. I understand this is voluntary." />
+      </Field>
+      <Field id="voterId" label="Voter ID" hint="Optional – 3 letters + 7 digits">
+        <Input id="voterId" value={data.voterId} onChange={v => onChange("voterId", v.toUpperCase())} placeholder="ABC1234567" maxLength={10} />
+      </Field>
+      {data.loanType === "Home" && parseFloat(data.loanAmount) > 5000000 && (
+        <Field id="passport" label="Passport Number" hint="Required for Home Loan above ₹50L">
+          <Input id="passport" value={data.passport} onChange={v => onChange("passport", v.toUpperCase())} placeholder="A1234567" maxLength={8} />
+        </Field>
+      )}
+      <div style={{ background: "#FFF9E6", border: "1px solid #F39C12", borderRadius: 8, padding: 12, fontSize: 12, color: "#856404" }}>
+        <i className="ti ti-info-circle" style={{ fontSize: 13 }} aria-hidden="true" /> Your PAN and Aadhaar data is encrypted and processed in compliance with RBI guidelines.
+      </div>
+    </div>
+  );
+}
+
+function Step4({ data, errors, onChange, onBlur }) {
+  const [pinLoading, setPinLoading] = useState(false);
+  const lookupPIN = async (pin) => {
+    if (!pin || pin.length !== 6) return;
+    setPinLoading(true);
