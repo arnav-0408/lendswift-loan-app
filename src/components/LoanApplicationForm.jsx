@@ -368,4 +368,117 @@ function FileUpload({ docId, label, formats, maxMB, value = [], onChange }) {
     if (["JPG","JPEG","PNG"].includes(ext)) {
       setCompressing(true);
       const result = await compressImage(file);
-      setCompressing(false);
+      setCompressing(false);
+      const compFile = new File([result.blob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" });
+      newFileObj = { file: compFile, name: file.name, originalSize: result.originalSize, compressedSize: result.compressedSize, preview: URL.createObjectURL(result.blob), isPDF: false };
+    } else {
+      newFileObj = { file, name: file.name, originalSize: file.size, compressedSize: file.size, preview: null, isPDF: true };
+    }
+    
+    onChange([...value, newFileObj]);
+  };
+
+  const removeFile = (index) => {
+    const newVal = value.filter((_, i) => i !== index);
+    onChange(newVal.length > 0 ? newVal : null);
+  };
+
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ fontSize: 13, fontWeight: 500, color: "var(--color-text-primary)", marginBottom: 6, display: "flex", alignItems: "center", gap: 6 }}>
+        {value && value.length > 0 ? <i className="ti ti-circle-check-filled" style={{ color: "#27AE60", fontSize: 14 }} aria-hidden="true" /> : <i className="ti ti-file-upload" style={{ fontSize: 14, color: "var(--color-text-tertiary)" }} aria-hidden="true" />}
+        {label}
+        <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>({formats.join("/")} · max {maxMB}MB · up to 3 files)</span>
+      </div>
+
+      {value && value.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 8 }}>
+          {value.map((fileObj, idx) => (
+            <div key={`${docId}-${idx}`} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: "#F0FAF4", border: "1px solid #27AE60", borderRadius: 8 }}>
+              {fileObj.preview ? <img src={fileObj.preview} style={{ width: 40, height: 40, objectFit: "cover", borderRadius: 4 }} alt="preview" /> :
+                <i className="ti ti-file-type-pdf" style={{ fontSize: 28, color: "#E74C3C" }} aria-hidden="true" />}
+              <div style={{ flex: 1, fontSize: 12, overflow: "hidden" }}>
+                <p style={{ margin: 0, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fileObj.name}</p>
+                {fileObj.originalSize !== fileObj.compressedSize ? (
+                  <p style={{ margin: 0, color: "#27AE60" }}>Compressed: {(fileObj.originalSize/1024).toFixed(0)}KB → {(fileObj.compressedSize/1024).toFixed(0)}KB</p>
+                ) : (
+                  <p style={{ margin: 0, color: "var(--color-text-tertiary)" }}>Size: {(fileObj.originalSize/1024).toFixed(0)}KB</p>
+                )}
+              </div>
+              <button onClick={() => removeFile(idx)} style={{ background: "none", border: "none", cursor: "pointer", color: "#E74C3C", padding: 4 }} aria-label={`Remove file ${fileObj.name}`}>
+                <i className="ti ti-x" style={{ fontSize: 16 }} aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {(!value || value.length < 3) && (
+        <div onClick={() => inputRef.current?.click()}
+          onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); inputRef.current?.click(); } }}
+          tabIndex={0}
+          role="button"
+          aria-label={`Upload file for ${label}`}
+          onDragOver={e => e.preventDefault()}
+          onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
+          className="form-input"
+          style={{ border: "1.5px dashed var(--color-border-secondary)", borderRadius: 8, padding: "12px 16px", cursor: "pointer",
+            display: "flex", alignItems: "center", gap: 10, background: "var(--color-background-secondary)", transition: "border-color 0.15s" }}>
+          {compressing ? <i className="ti ti-loader-2" style={{ fontSize: 20, color: "#1F4E79", animation: "spin 1s linear infinite" }} aria-hidden="true" /> :
+            <i className="ti ti-cloud-upload" style={{ fontSize: 20, color: "var(--color-text-tertiary)" }} aria-hidden="true" />}
+          <span style={{ fontSize: 13, color: "var(--color-text-tertiary)" }}>
+            {compressing ? "Compressing..." : `Click to upload or drag & drop file ${value ? value.length + 1 : 1} of 3`}
+          </span>
+          <input ref={inputRef} type="file" accept={formats.map(f => f === "PDF" ? ".pdf" : f === "JPG" ? ".jpg,.jpeg" : `.${f.toLowerCase()}`).join(",")}
+            onChange={e => { if (e.target.files[0]) handleFile(e.target.files[0]); }} style={{ display: "none" }} />
+        </div>
+      )}
+      {error && <p style={{ fontSize: 12, color: "#E74C3C", marginTop: 4 }}>{error}</p>}
+    </div>
+  );
+}
+
+// ─── SIGNATURE PAD ────────────────────────────────────────────────────────────
+function SignaturePad({ value, onChange }) {
+  const canvasRef = useRef();
+  const [drawing, setDrawing] = useState(false);
+  const [isEmpty, setIsEmpty] = useState(!value);
+  const [isBlurred, setIsBlurred] = useState(false);
+  const lastPos = useRef(null);
+
+  useEffect(() => {
+    const handleBlur = () => setIsBlurred(true);
+    const handleFocus = () => setIsBlurred(false);
+
+    window.addEventListener("blur", handleBlur);
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      window.removeEventListener("blur", handleBlur);
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (value && canvasRef.current) {
+      const img = new Image();
+      img.onload = () => {
+        const ctx = canvasRef.current.getContext("2d");
+        ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+        ctx.drawImage(img, 0, 0);
+        setIsEmpty(false);
+      };
+      img.src = value;
+    }
+  }, [value]);
+
+  const getPos = (e, canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    const touch = e.touches?.[0];
+    return { x: (touch ? touch.clientX : e.clientX) - rect.left, y: (touch ? touch.clientY : e.clientY) - rect.top };
+  };
+
+  const startDraw = (e) => {
+    e.preventDefault();
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
