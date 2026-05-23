@@ -261,4 +261,111 @@ function Checkbox({ id, checked, onChange, label, error }) {
     </label>
   );
 }
-
+
+function CurrencyInput({ id, value, onChange, onBlur, error, placeholder }) {
+  const display = value ? Number(value).toLocaleString("en-IN") : "";
+  return (
+    <div style={{ position: "relative" }}>
+      <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "var(--color-text-secondary)", fontWeight: 500 }}>₹</span>
+      <input id={id} type="text" value={display}
+        onChange={e => { const raw = e.target.value.replace(/[^0-9]/g, ""); onChange(raw); }}
+        onBlur={onBlur} placeholder={placeholder || "0"}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className="form-input"
+        style={{ width: "100%", boxSizing: "border-box", padding: "9px 12px 9px 28px", fontSize: 14,
+          border: `1px solid ${error ? "#E74C3C" : "var(--color-border-secondary)"}`,
+          borderRadius: 8, background: "var(--color-background-primary)", color: "var(--color-text-primary)" }} />
+    </div>
+  );
+}
+
+// ─── VERIFICATION BADGE ───────────────────────────────────────────────────────
+function VerificationInput({ id, value, onChange, onBlur, label, type, loanType, onVerified, error, masked }) {
+  const [status, setStatus] = useState("idle"); // idle | verifying | verified | failed
+  const [verifyError, setVerifyError] = useState(null);
+
+  const runVerification = async (val) => {
+    let validationError;
+    if (type === "PAN") validationError = validatePAN(val?.toUpperCase(), loanType);
+    else validationError = validateAadhaar(val);
+    if (validationError) { setStatus("failed"); setVerifyError(validationError); onVerified(false); return; }
+    setStatus("verifying"); setVerifyError(null);
+    await new Promise(r => setTimeout(r, 1500));
+    setStatus("verified"); onVerified(true);
+  };
+
+  return (
+    <div>
+      <label htmlFor={id} style={{ display: "block", fontSize: 13, fontWeight: 500, color: "var(--color-text-secondary)", marginBottom: 6 }}>
+        {label} <span style={{ color: "#E74C3C" }}>*</span>
+      </label>
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div style={{ flex: 1, position: "relative" }}>
+          <input id={id} type="text" value={masked && status === "verified" ? maskValue(value) : (value || "")}
+            onChange={e => { const v = type === "PAN" ? e.target.value.toUpperCase() : e.target.value.replace(/\D/g,""); onChange(v); setStatus("idle"); onVerified(false); }}
+            onBlur={e => { if (value) runVerification(value); onBlur && onBlur(e); }}
+            maxLength={type === "PAN" ? 10 : 12} placeholder={type === "PAN" ? "ABCDE1234F" : "Enter 12-digit number"}
+            aria-invalid={!!(verifyError || error)}
+            aria-describedby={(verifyError || error) ? `${id}-error` : undefined}
+            className="form-input"
+            style={{ width: "100%", boxSizing: "border-box", padding: "9px 12px", fontSize: 14, fontFamily: "monospace",
+              border: `1px solid ${status === "verified" ? "#27AE60" : status === "failed" ? "#E74C3C" : "var(--color-border-secondary)"}`,
+              borderRadius: 8, background: "var(--color-background-primary)", color: "var(--color-text-primary)", letterSpacing: 1 }} />
+        </div>
+        <div style={{ width: 90, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 500 }}>
+          {status === "verifying" && <span style={{ color: "#F39C12", display: "flex", alignItems: "center", gap: 4 }}>
+            <i className="ti ti-loader-2" style={{ fontSize: 14, animation: "spin 1s linear infinite" }} aria-hidden="true" /> Checking
+          </span>}
+          {status === "verified" && <span style={{ color: "#27AE60", display: "flex", alignItems: "center", gap: 4 }}>
+            <i className="ti ti-circle-check-filled" style={{ fontSize: 16 }} aria-hidden="true" /> Verified
+          </span>}
+          {status === "failed" && <span style={{ color: "#E74C3C", display: "flex", alignItems: "center", gap: 4 }}>
+            <i className="ti ti-circle-x" style={{ fontSize: 16 }} aria-hidden="true" /> Failed
+          </span>}
+          {status === "idle" && value && <button onClick={() => runVerification(value)} style={{ fontSize: 11, padding: "4px 8px", borderRadius: 6, border: "1px solid #1F4E79", color: "#1F4E79", background: "transparent", cursor: "pointer" }}>Verify</button>}
+        </div>
+      </div>
+      {(verifyError || error) && <p id={`${id}-error`} role="alert" aria-live="polite" style={{ fontSize: 12, color: "#E74C3C", marginTop: 4 }}>{verifyError || error}</p>}
+    </div>
+  );
+}
+
+// ─── FILE UPLOAD ──────────────────────────────────────────────────────────────
+function FileUpload({ docId, label, formats, maxMB, value = [], onChange }) {
+  const inputRef = useRef();
+  const [error, setError] = useState(null);
+  const [compressing, setCompressing] = useState(false);
+
+  const compressImage = (file) => new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const maxW = 1200;
+      const ratio = Math.min(maxW / img.width, 1);
+      canvas.width = img.width * ratio;
+      canvas.height = img.height * ratio;
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      const tryQuality = (q) => {
+        canvas.toBlob(blob => {
+          if (blob.size > 2 * 1024 * 1024 && q > 0.3) tryQuality(q - 0.1);
+          else { URL.revokeObjectURL(url); resolve({ blob, originalSize: file.size, compressedSize: blob.size }); }
+        }, "image/jpeg", q);
+      };
+      tryQuality(0.7);
+    };
+    img.src = url;
+  });
+
+  const handleFile = async (file) => {
+    setError(null);
+    const ext = file.name.split(".").pop().toUpperCase();
+    if (!formats.includes(ext)) { setError(`Only ${formats.join(", ")} files allowed`); return; }
+    if (file.size > maxMB * 1024 * 1024) { setError(`File must be under ${maxMB}MB`); return; }
+    
+    let newFileObj;
+    if (["JPG","JPEG","PNG"].includes(ext)) {
+      setCompressing(true);
+      const result = await compressImage(file);
+      setCompressing(false);
