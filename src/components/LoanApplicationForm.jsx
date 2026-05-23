@@ -530,4 +530,88 @@ function SignaturePad({ value, onChange }) {
             background: "rgba(240, 240, 240, 0.95)",
             backdropFilter: "blur(4px)",
             display: "flex",
-            alignItems: "center",
+            alignItems: "center",
+            justifyContent: "center",
+            flexDirection: "column",
+            zIndex: 10,
+            gap: 6
+          }}>
+            <i className="ti ti-shield-lock" style={{ fontSize: 24, color: "#1F4E79" }} aria-hidden="true" />
+            <span style={{ fontSize: 12, fontWeight: 500, color: "#1F4E79" }}>Security Mask Active</span>
+          </div>
+        )}
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+        <span style={{ fontSize: 12, color: "var(--color-text-tertiary)" }}>Use mouse or touch to sign</span>
+        <button onClick={clear} style={{ fontSize: 12, padding: "4px 12px", borderRadius: 6, border: "1px solid var(--color-border-secondary)", background: "transparent", cursor: "pointer", color: "var(--color-text-secondary)" }}>
+          <i className="ti ti-trash" style={{ fontSize: 12 }} aria-hidden="true" /> Clear
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── PROGRESS BAR ─────────────────────────────────────────────────────────────
+function ProgressBar({ steps, currentStep }) {
+  const pct = Math.round(((currentStep) / steps.length) * 100);
+  return (
+    <div style={{ marginBottom: 24 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+        <span style={{ fontSize: 12, color: "var(--color-text-tertiary)" }}>Step {currentStep + 1} of {steps.length}</span>
+        <span style={{ fontSize: 12, fontWeight: 500, color: "#1F4E79" }}>{pct}% complete</span>
+      </div>
+      <div style={{ height: 4, background: "var(--color-background-tertiary)", borderRadius: 2, overflow: "hidden" }}>
+        <div style={{ height: "100%", width: `dots-pct}%`, background: "linear-gradient(90deg, #1F4E79, #27AE60)", borderRadius: 2, transition: "width 0.4s ease" }} />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12, gap: 2, overflowX: "auto", paddingBottom: 4 }}>
+        {steps.map((s, i) => {
+          const isDone = i < currentStep;
+          const isActive = i === currentStep;
+          return (
+            <div key={`step-${i}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0, flex: "1 1 0", position: "relative" }}>
+              {i < steps.length - 1 && (
+                <div style={{ position: "absolute", top: 14, left: "50%", width: "100%", height: 2,
+                  background: isDone ? "#27AE60" : "var(--color-border-secondary)", zIndex: 0 }} />
+              )}
+              <div style={{ width: 28, height: 28, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 11, fontWeight: 600, flexShrink: 0, position: "relative", zIndex: 1,
+                background: isDone ? "#27AE60" : isActive ? "#1F4E79" : "var(--color-background-primary)",
+                color: isDone || isActive ? "#fff" : "var(--color-text-tertiary)",
+                border: `2px solid ${isDone ? "#27AE60" : isActive ? "#1F4E79" : "var(--color-border-secondary)"}`,
+                transition: "all 0.3s",
+                boxShadow: isActive ? "0 0 0 3px rgba(31,78,121,0.15)" : "none" }}>
+                {isDone ? (
+                  <i className="ti ti-check" style={{ fontSize: 11 }} aria-hidden="true" />
+                ) : (
+                  <span>{i + 1}</span>
+                )}
+              </div>
+              <span style={{ fontSize: 9, marginTop: 4, textAlign: "center", lineHeight: 1.2,
+                color: isActive ? "#1F4E79" : isDone ? "#27AE60" : "var(--color-text-tertiary)",
+                fontWeight: isActive ? 600 : 400,
+                maxWidth: 56, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+                {s}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── STEP COMPONENTS ──────────────────────────────────────────────────────────
+function Step1({ data, errors, onChange, onBlur }) {
+  const loanType = data.loanType;
+  const limits = loanType ? LOAN_LIMITS[loanType] : null;
+  const tenures = loanType ? TENURE_RANGES[loanType] : null;
+  const purposes = loanType ? LOAN_PURPOSES[loanType] : [];
+  
+  const age = data.dob ? calcAge(data.dob) : 0;
+  const maxTenureFromAge = age > 0 ? (65 - age) * 12 : Infinity;
+  const allowedMaxTenure = tenures ? Math.min(tenures.max, maxTenureFromAge) : 0;
+  
+  const tenureOptions = tenures ? Array.from({ length: Math.ceil((tenures.max - tenures.min) / 12) + 1 }, (_, i) => { const v = tenures.min + i * 12; return { value: String(v), label: `${v} months (${(v/12).toFixed(1)} yrs)` }; }).filter(opt => parseInt(opt.value, 10) <= allowedMaxTenure) : [];
+
+  return (
+    <div>
